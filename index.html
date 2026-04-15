@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HAHADDP 소재 재고 관리 시스템</title>
+    <style>
+        :root { --primary-color: #0984e3; --bg-color: #f1f2f6; --add-btn-color: #00b894; --del-btn-color: #e17055; }
+        body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-color); padding: 40px 20px; display: flex; justify-content: center; }
+        .container { background: white; padding: 40px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 100%; max-width: 1200px; }
+        
+        .header { text-align: center; margin-bottom: 50px; }
+        .header h1 { margin: 0; font-size: 36px; color: #2d3436; letter-spacing: 2px; font-weight: 800; }
+        .header p { margin-top: 25px; font-size: 20px; color: #636e72; font-weight: 500; position: relative; display: inline-block; }
+        .header p::before, .header p::after { content: ""; position: absolute; top: 50%; width: 40px; height: 1px; background: #dfe6e9; }
+        .header p::before { left: -50px; }
+        .header p::after { right: -50px; }
+        
+        .input-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); 
+            gap: 12px; 
+            margin-bottom: 25px; 
+            background: #f8f9fa;
+            padding: 20px;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            align-items: flex-end;
+        }
+        .input-group { display: flex; flex-direction: column; gap: 5px; }
+        label { font-size: 12px; font-weight: bold; color: #636e72; }
+        input, select { padding: 10px; border: 1px solid #dfe6e9; border-radius: 6px; font-size: 14px; background: white; }
+        
+        .btn-main-add { 
+            background-color: var(--primary-color); color: white; border: none; 
+            border-radius: 6px; font-weight: bold; cursor: pointer; height: 40px;
+        }
+        .btn-main-add:hover { background-color: #074b83; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px 8px; border-bottom: 1px solid #eee; text-align: center; }
+        th { background-color: #f1f2f6; color: #2d3436; font-size: 13px; }
+        
+        .type-badge { background: #e8f4fd; color: #0984e3; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+        .size-text { font-family: monospace; font-weight: bold; }
+        .unit-t { color: #e17055; font-weight: bold; }
+        
+        /* 관리 항목 내 입력창 및 버튼 레이아웃 */
+        .manage-box { display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .manage-input { width: 50px; padding: 6px; text-align: center; border: 1px solid #dfe6e9; border-radius: 4px; }
+        
+        .btn-list-add { background-color: var(--add-btn-color); color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+        .btn-list-sub { background-color: var(--del-btn-color); color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+        
+        /* 전체 삭제 아이콘 버튼 */
+        .btn-remove { background: none; border: none; color: #b2bec3; cursor: pointer; font-size: 18px; margin-left: 10px; }
+        .btn-remove:hover { color: #d63031; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>HAHADDP</h1>
+        <p>소재 재고 관리 시스템</p>
+    </div>
+    
+    <div class="input-grid">
+        <div class="input-group">
+            <label>품목</label>
+            <select id="itemSelect" onchange="toggleInput('itemSelect', 'directItem')">
+                <option value="판수지">판수지</option>
+                <option value="아크릴">아크릴</option>
+                <option value="ABS">ABS</option>
+                <option value="블랙ABS">블랙ABS</option>
+                <option value="direct">직접 입력...</option>
+            </select>
+            <input type="text" id="directItem" style="display:none; margin-top:5px;" placeholder="품목명 입력">
+        </div>
+
+        <div class="input-group">
+            <label>규격 (가로x세로)</label>
+            <select id="sizeSelect" onchange="toggleInput('sizeSelect', 'directSize')">
+                <option value="1500|500">1500 x 500</option>
+                <option value="direct">직접 입력...</option>
+            </select>
+            <div id="directSize" style="display:none; margin-top:5px; gap:2px;">
+                <input type="number" id="directW" style="width:45%" placeholder="W">
+                <input type="number" id="directH" style="width:45%" placeholder="H">
+            </div>
+        </div>
+
+        <div class="input-group"><label>두께(T)</label><input type="number" id="itemDepth" placeholder="T"></div>
+        <div class="input-group"><label>수량(EA)</label><input type="number" id="itemQty" placeholder="0"></div>
+        <div class="input-group"><label>단가(원)</label><input type="number" id="itemPrice" placeholder="선택사항"></div>
+        <button class="btn-main-add" onclick="addItem()">신규 품목 등록</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>품목명</th>
+                <th>규격 (W × H × T)</th>
+                <th>재고 수량</th>
+                <th>단가</th>
+                <th>합계 금액</th>
+                <th>관리 (수량입력)</th>
+            </tr>
+        </thead>
+        <tbody id="inventoryList"></tbody>
+    </table>
+</div>
+
+<script>
+    let inventory = JSON.parse(localStorage.getItem('myHahaddpManageDB')) || [];
+
+    function toggleInput(selectId, targetId) {
+        const select = document.getElementById(selectId);
+        const target = document.getElementById(targetId);
+        target.style.display = (select.value === 'direct') ? (selectId === 'sizeSelect' ? 'flex' : 'block') : 'none';
+    }
+
+    function renderInventory() {
+        const list = document.getElementById('inventoryList');
+        list.innerHTML = '';
+
+        inventory.forEach((item, index) => {
+            const row = document.createElement('tr');
+            const total = item.qty * item.price;
+            row.innerHTML = `
+                <td><span class="type-badge">${item.name}</span></td>
+                <td><span class="size-text">${item.w}×${item.h}×${item.d}</span><span class="unit-t">T</span></td>
+                <td style="font-weight:bold; color:#2d3436; font-size:16px;">${item.qty.toLocaleString()} EA</td>
+                <td>${item.price > 0 ? item.price.toLocaleString() + '원' : '-'}</td>
+                <td style="font-weight:bold;">${item.price > 0 ? total.toLocaleString() + '원' : '-'}</td>
+                <td>
+                    <div class="manage-box">
+                        <input type="number" class="manage-input" id="manage-val-${index}" value="1" min="1">
+                        <button class="btn-list-add" onclick="adjustQty(${index}, 'add')">추가</button>
+                        <button class="btn-list-sub" onclick="adjustQty(${index}, 'sub')">삭제</button>
+                        <button class="btn-remove" onclick="removeItem(${index})" title="항목 전체 삭제">×</button>
+                    </div>
+                </td>
+            `;
+            list.appendChild(row);
+        });
+        localStorage.setItem('myHahaddpManageDB', JSON.stringify(inventory));
+    }
+
+    function addItem() {
+        let name = document.getElementById('itemSelect').value;
+        if (name === 'direct') name = document.getElementById('directItem').value.trim();
+
+        let w, h;
+        const sizeVal = document.getElementById('sizeSelect').value;
+        if (sizeVal === 'direct') {
+            w = document.getElementById('directW').value;
+            h = document.getElementById('directH').value;
+        } else {
+            [w, h] = sizeVal.split('|');
+        }
+
+        const d = document.getElementById('itemDepth').value || '0';
+        const qty = parseInt(document.getElementById('itemQty').value);
+        const price = parseInt(document.getElementById('itemPrice').value) || 0;
+
+        if (!name || !w || !h || isNaN(qty)) {
+            alert("품목, 규격, 수량을 확인해주세요.");
+            return;
+        }
+
+        const existing = inventory.find(i => i.name === name && i.w === w && i.h === h && i.d === d);
+        if (existing) {
+            existing.qty += qty;
+            if (price > 0) existing.price = price;
+        } else {
+            inventory.push({ name, w, h, d, qty, price });
+        }
+
+        resetInputs();
+        renderInventory();
+    }
+
+    // 수량 조절 함수 (입력된 값만큼 증감)
+    function adjustQty(index, type) {
+        const input = document.getElementById(`manage-val-${index}`);
+        const val = parseInt(input.value);
+
+        if (isNaN(val) || val <= 0) {
+            alert("1 이상의 숫자를 입력해주세요.");
+            return;
+        }
+
+        if (type === 'add') {
+            inventory[index].qty += val;
+        } else {
+            if (inventory[index].qty > val) {
+                inventory[index].qty -= val;
+            } else if (inventory[index].qty === val) {
+                if (confirm("재고가 0이 됩니다. 항목을 삭제하시겠습니까?")) {
+                    inventory.splice(index, 1);
+                } else {
+                    inventory[index].qty = 0;
+                }
+            } else {
+                alert("현재 재고보다 많은 수량을 뺄 수 없습니다.");
+                return;
+            }
+        }
+        renderInventory();
+    }
+
+    // 항목 전체 삭제
+    function removeItem(index) {
+        if (confirm("이 품목을 리스트에서 완전히 삭제하시겠습니까?")) {
+            inventory.splice(index, 1);
+            renderInventory();
+        }
+    }
+
+    function resetInputs() {
+        document.getElementById('itemDepth').value = '';
+        document.getElementById('itemQty').value = '';
+        document.getElementById('itemPrice').value = '';
+        document.getElementById('directItem').value = '';
+        document.getElementById('directW').value = '';
+        document.getElementById('directH').value = '';
+    }
+
+    renderInventory();
+</script>
+
+</body>
+</html>
